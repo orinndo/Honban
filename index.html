@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>造影本番（Main Injection）音声ガイド</title>
+  <style>
+    body{font-family:system-ui,-apple-system,"Hiragino Sans","Segoe UI",sans-serif;margin:18px;line-height:1.5;}
+    h1{font-size:22px;margin:0 0 8px;}
+    .note{color:#555;font-size:13px;margin:0 0 14px;}
+    .card{border:1px solid #e5e5e5;border-radius:14px;padding:16px;max-width:980px;}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+    select{font-size:16px;padding:10px;border-radius:10px;border:1px solid #d6d6d6;flex:1;min-width:260px;}
+    button{font-size:16px;padding:10px 14px;border-radius:10px;border:1px solid #d0d0d0;background:#f7f7f7;}
+    button:active{transform:translateY(1px);}
+    .nav button{min-width:88px;}
+    .label{font-size:12px;color:#666;margin-top:14px;}
+    .jp{font-size:22px;font-weight:700;margin:6px 0 10px;}
+    .en{font-size:18px;margin:6px 0 14px;}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 10px;}
+    .status{color:#666;font-size:13px;margin-top:6px;}
+    audio{width:100%;margin-top:10px;}
+    .small{color:#666;font-size:12px;margin-top:8px;}
+  </style>
+</head>
+<body>
+  <h1>造影本番（Main Injection） 音声ガイド</h1>
+  <p class="note">
+    ※ 必ず GitHub Pages のURL（https://○○.github.io/...）で開いてください。<br>
+    ※ iPhone/iPadは自動再生が制限されるため、下の「再生」を押してください。
+  </p>
+
+  <div class="card">
+    <div class="row">
+      <select id="stepSelect" aria-label="ステップ選択"></select>
+      <div class="nav">
+        <button id="prevBtn">← 前</button>
+        <button id="nextBtn">次 →</button>
+      </div>
+    </div>
+
+    <div class="label">日本語（内容）</div>
+    <div class="jp" id="jpText">—</div>
+
+    <div class="label">English（Script）</div>
+    <div class="en" id="enText">—</div>
+
+    <div class="controls">
+      <button id="playBtn">▶︎ 再生 / Play</button>
+      <button id="pauseBtn">⏸ 一時停止 / Pause</button>
+      <button id="replayBtn">↻ もう一度 / Replay</button>
+    </div>
+
+    <div class="status" id="status">待機中 / Ready</div>
+
+    <audio id="audio" controls playsinline preload="none"></audio>
+
+    <div class="small">再生されない場合は、下のコントロール（▶︎）からも再生できます。</div>
+  </div>
+
+<script>
+  // ---- Edit here if you add more steps ----
+  const steps = [
+    {
+      id: "01",
+      title: "01. これから造影剤を注射します。",
+      jp: "これから造影剤を注射します。",
+      en: "We’re going to inject the contrast dye now.",
+      audio: "audio/honban_01.caf"
+    },
+    {
+      id: "02",
+      title: "02. 気分が悪くなったらすぐ教えてください。",
+      jp: "気分が悪くなったらすぐ教えてください。",
+      en: "If you feel sick, please let us know right away.",
+      audio: "audio/honban_02.caf"
+    },
+    {
+      id: "03",
+      title: "03. 注射を開始します。痛みはありますか？",
+      jp: "注射を開始します。痛みはありますか？体調はいかがですか？",
+      en: "Starting the injection now. Do you feel any pain? How are you feeling?",
+      audio: "audio/honban_03.caf"
+    },
+    {
+      id: "04",
+      title: "04. だんだん温かく感じます。",
+      jp: "だんだん温かく感じます。",
+      en: "You’ll start to feel warm gradually.",
+      audio: "audio/honban_04.caf"
+    },
+    {
+      id: "05",
+      title: "05. 息止めの合図の後すぐ撮影が始まります。",
+      jp: "息止めの合図の後、すぐに撮影が始まります。",
+      en: "After you hear the instruction to hold your breath, the scan will start right away.",
+      audio: "audio/honban_05.caf"
+    },
+    {
+      id: "06",
+      title: "06. 約1分後にもう一度撮影します。",
+      jp: "約1分後にもう一度撮影します。体調はいかがですか？",
+      en: "In about one minute, we’re going to take another scan. How are you feeling?",
+      audio: "audio/honban_06.caf"
+    },
+    {
+      id: "07",
+      title: "07. 温かい感じは数分でおさまります。",
+      jp: "温かい感じは数分でおさまります。",
+      en: "The warm sensation will go away in a few minutes.",
+      audio: "audio/honban_07.caf"
+    }
+  ];
+
+  const sel = document.getElementById("stepSelect");
+  const jpEl = document.getElementById("jpText");
+  const enEl = document.getElementById("enText");
+  const audioEl = document.getElementById("audio");
+  const statusEl = document.getElementById("status");
+
+  const playBtn = document.getElementById("playBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const replayBtn = document.getElementById("replayBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+
+  function setStatus(msg){ statusEl.textContent = msg; }
+
+  function loadStep(i){
+    const s = steps[i];
+    if(!s) return;
+    sel.value = String(i);
+    jpEl.textContent = s.jp;
+    enEl.textContent = s.en;
+    audioEl.pause();
+    audioEl.currentTime = 0;
+    audioEl.src = s.audio;
+    setStatus("待機中 / Ready");
+    updateNav(i);
+  }
+
+  function updateNav(i){
+    prevBtn.disabled = (i <= 0);
+    nextBtn.disabled = (i >= steps.length - 1);
+  }
+
+  // Populate select
+  steps.forEach((s, i)=>{
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = s.title;
+    sel.appendChild(opt);
+  });
+
+  sel.addEventListener("change", ()=> loadStep(parseInt(sel.value,10)));
+
+  playBtn.addEventListener("click", async ()=>{
+    try{
+      await audioEl.play();
+    }catch(e){
+      setStatus("再生できませんでした / Could not play");
+    }
+  });
+
+  pauseBtn.addEventListener("click", ()=>{
+    audioEl.pause();
+    setStatus("一時停止 / Paused");
+  });
+
+  replayBtn.addEventListener("click", async ()=>{
+    audioEl.currentTime = 0;
+    try{
+      await audioEl.play();
+    }catch(e){
+      setStatus("再生できませんでした / Could not play");
+    }
+  });
+
+  prevBtn.addEventListener("click", ()=>{
+    const i = parseInt(sel.value,10);
+    loadStep(i-1);
+  });
+
+  nextBtn.addEventListener("click", ()=>{
+    const i = parseInt(sel.value,10);
+    loadStep(i+1);
+  });
+
+  audioEl.addEventListener("play", ()=> setStatus("再生中 / Playing"));
+  audioEl.addEventListener("pause", ()=> {
+    if(audioEl.currentTime > 0 && audioEl.currentTime < (audioEl.duration || 1e9)){
+      setStatus("一時停止 / Paused");
+    }
+  });
+  audioEl.addEventListener("ended", ()=> setStatus("待機中 / Ready"));
+
+  // Initial
+  loadStep(0);
+</script>
+</body>
+</html>
